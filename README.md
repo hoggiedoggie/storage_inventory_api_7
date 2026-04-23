@@ -1,83 +1,49 @@
-## Storage Inventory API (Lab #6)
-Backend-система для управления инвентаризацией складских устройств. Переведена на NoSQL стек для обеспечения высокой гибкости схем данных.
----
-### 🚀 Основной стек
-**Framework:** FastAPI (Python 3.13)
+# Storage Inventory API (Lab 6-7)
+Асинхронный высокопроизводительный API для управления инвентаризацией устройств хранения данных и медиафайлов. Проект реализован в рамках миграции на NoSQL стек и микросервисную архитектуру.
+----
+# 🛠 Стек технологий
+Framework: FastAPI (Python 3.12+) — асинхронная обработка запросов.
 
-**Database:** MongoDB 6.0 (через ODM Beanie)
+Database: MongoDB + Beanie ODM — документоориентированная БД с асинхронным маппингом моделей.
 
-**Caching/Sessions:** Redis 7
+Object Storage: MinIO (S3-compatible) — надежное хранение бинарных данных (файлов).
 
-**Containerization:** Docker & Docker Compose
+Caching: Redis — ускорение доступа к метаданным и спискам файлов с механизмом инвалидации.
 
-**Security: JWT** (Access/Refresh tokens) в HTTP-only куках + Yandex OAuth 2.0
+Auth: JWT (Access & Refresh tokens) — безопасная авторизация с поддержкой OAuth-провайдеров.
 
----
-### ✨ Ключевые фичи
-Asynchronous: Полностью асинхронный код (Motor + Beanie).
+Containerization: Docker & Docker Compose — развертывание всей инфраструктуры одной командой. [cite: 2026-04-23]
+----
+# 🌟 Основные возможности
+Асинхронный CRUD: Управление устройствами хранения и их метаданными через Beanie.
 
-Security: Защищенные эндпоинты с индикацией (замочки) в Swagger UI.
+Умное хранение файлов: Загрузка в MinIO с генерацией уникальных ключей и хранением метаданных в MongoDB.
 
-Session Management: Хранение активных сессий в Redis с автоматическим истечением срока (TTL).
+Многоуровневое кэширование: Использование Redis для хранения метаданных файлов с автоматическим TTL и сбросом кэша при изменениях.
 
-Deployment: Быстрый запуск всей инфраструктуры одной командой.
----
-### 🛠 Установка и запуск
-1. Настройка окружения
-Создайте файл .env в корне проекта и заполните его по образцу:
+Механизм Soft Delete: «Мягкое» удаление пользователей и файлов без физического стирания данных из БД (для возможности восстановления).
 
-1.1 **База данных (MongoDB)**
+Sparse Indexes: Оптимизированные разреженные индексы для полей yandex_id и vk_id, позволяющие совмещать обычную регистрацию и OAuth.
+----
+# 🚀 Быстрый запуск
+Настройте окружение:
+Создайте файл .env на основе примера и укажите доступы к MongoDB, MinIO и Redis.
+
+Запустите проект:
 ```
-DB_USER=mongoloid
-DB_PASSWORD=your_password
-DB_NAME=storage_db
-MONGO_URI="mongodb://mongoloid:your_password@mongo:27017/storage_db?authSource=admin"
+docker-compose up --build
 ```
-1.2 **Кэш (Redis)**
-```
-REDIS_HOST=redis
-REDIS_PORT=6379
-REDIS_PASSWORD=your_redis_password
-```
-1.3  **JWT**
-```
-JWT_ACCESS_SECRET=your_super_secret
-ALGORITHM=HS256
-```
----
-2. Запуск через Docker Compose
-   
-Система автоматически поднимет приложение, базу данных и кеш:
+----
+# Документация API:
+После запуска Swagger UI будет доступен по адресу: http://localhost:8000/docs
+----
+# 🏗 Архитектура проекта
+app/models/ — модели данных Beanie (MongoDB).
 
-```docker-compose up --build```
+app/schemas/ — схемы валидации Pydantic v2.
 
----
-### 📖 Документация API
-После запуска документация доступна по адресам:
+app/services/ — бизнес-логика (Auth, Storage, Cache).
 
-**Swagger UI:** http://localhost:8000/api/docs
+app/api/ — эндпоинты FastAPI, разделенные по версиям.
 
-**ReDoc:** http://localhost:8000/redoc
-
-**!Примечание:** Для доступа к эндпоинтам раздела Storage необходимо сначала авторизоваться через /auth/login. После успешного входа кука access_token будет установлена автоматически.
-
----
-### 📁 Структура проекта
-```app/main.py``` — Точка входа, настройка FastAPI и OpenAPI.
-
-```app/api/``` — Роутеры и эндпоинты версии v1.
-
-```app/db/``` — Инициализация подключения к MongoDB (Beanie).
-
-```app/models/``` — Описание документов (User, StorageDevice).
-
-```app/services/``` — Бизнес-логика (Auth, Cache, Storage).
-
-```app/core/``` — Глобальные конфиги и хелперы безопасности.
-
----
-
-### 📋 Важные команды для разработки
-Очистка системы: ```docker-compose down -v.```
-
-Просмотр логов: ```docker logs -f storage_api.```
+app/core/ — конфигурация клиентов MinIO, Redis и настройки проекта.
